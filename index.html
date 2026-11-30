@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mohalla Mart – Local Market Online Store</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f3f5f7;color:#14202b}
+header{background:#0a3a3e;color:#fff;padding:.6rem 1rem;display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+header b{font-size:1.4rem;margin-right:auto}header b span{color:#f2a900}
+button,input,select{font:inherit;padding:.4rem .7rem;border-radius:6px;border:1px solid #ccd3da}
+button{background:#0f5257;color:#fff;border:0;cursor:pointer}button.o{background:#fff;color:#14202b;border:1px solid #ccd3da}header button{background:none}button:disabled{opacity:.4}
+main{max-width:1100px;margin:auto;padding:1rem}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-top:1rem}
+.card,.box{background:#fff;border:1px solid #d8dee4;border-radius:12px;padding:.8rem;margin-bottom:.6rem}.e{font-size:3rem;text-align:center}
+.bar{display:flex;gap:.5rem;flex-wrap:wrap}.bar input{flex:1}small{color:#5b6773}.red{color:#b3261e}form{display:grid;gap:.5rem;max-width:380px}
+table{width:100%;border-collapse:collapse;background:#fff}td,th{padding:.4rem;border-bottom:1px solid #d8dee4;text-align:left}
+</style></head><body><header id="h"></header><main id="m"></main>
+<script>
+const $=s=>document.querySelector(s),fmt=n=>'₹'+n,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),K='mm_lite_v1';
+const C=['Groceries','Clothing','Handicrafts','Sweets','Stationery'],FL=['Placed','Packed','Shipped','Delivered','Cancelled'];
+const mk=(id,vid,name,cat,price,stock,disc,emoji)=>({id,vid,name,cat,price,stock,disc,emoji,rev:[]});
+const V=(id,name,email,store,area)=>({id,name,email,pass:'vendor123',role:'vendor',ok:1,store,area});
+let db=JSON.parse(localStorage.getItem(K)||'null')||{n:100,me:0,cart:[],orders:[],users:[
+ {id:1,name:'Admin',email:'admin@mohallamart.com',pass:'admin123',role:'admin'},{id:2,name:'Demo Customer',email:'user@mohallamart.com',pass:'user123',role:'customer'},
+ V(3,'Ramesh','ramesh@mohallamart.com','Verma Kirana Store','Model Town'),V(4,'Sunita','sunita@mohallamart.com','Sunita Handloom','Civil Lines'),V(5,'Gurpreet','gurpreet@mohallamart.com','Punjab Mithai House','Sarabha Nagar')],
+ products:[mk(1,3,'Basmati Rice 5 kg','Groceries',620,40,10,'🍚'),mk(2,3,'Mustard Oil 1 L','Groceries',185,4,0,'🫙'),mk(3,3,'Notebook Pack (5)','Stationery',220,25,0,'📓'),mk(4,4,'Phulkari Dupatta','Clothing',1199,10,15,'🧣'),
+ mk(5,4,'Cotton Kurta','Clothing',799,20,0,'👘'),mk(6,4,'Clay Diya Set (12)','Handicrafts',199,30,20,'🪔'),mk(7,5,'Kaju Barfi 500 g','Sweets',480,12,0,'🍬'),mk(8,5,'Namkeen Mix 400 g','Sweets',160,0,10,'🥨')]};
+let v='shop',q='',cat='',sort='';
+const save=()=>localStorage.setItem(K,JSON.stringify(db)),U=id=>db.users.find(u=>u.id==id),P=id=>db.products.find(p=>p.id==id),me=()=>U(db.me);
+const ep=p=>Math.round(p.price*(1-p.disc/100)),avg=p=>p.rev.length?p.rev.reduce((a,r)=>a+r.r,0)/p.rev.length:0;
+const go=x=>{v=x;draw();scrollTo(0,0)},out=()=>{db.me=0;save();go('shop')},btn=(f,t)=>`<button onclick="${f}">${t}</button>`;
+function nav(){const u=me(),r=u&&u.role;$('#h').innerHTML=`<b>Mohalla <span>Mart</span></b>`+btn("go('shop')",'Shop')+(r=='customer'?btn("go('cart')",`Cart (${db.cart.length})`)+btn("go('ord')",'My orders'):'')+(r=='vendor'?btn("go('store')",'My store')+btn("go('ord')",'Orders'):'')+(r=='admin'?btn("go('admin')",'Admin'):'')+(u?btn('out()',`Log out (${esc(u.name)})`):btn("go('login')",'Login / Register'))}
+function draw(){nav();({shop,cart,ord,store,admin,login}[v])()}
+function shop(){$('#m').innerHTML=`<div class=bar><input placeholder="Search products or stores" value="${esc(q)}" oninput="q=this.value;grid()"><select onchange="cat=this.value;grid()"><option value="">All categories</option>${C.map(c=>`<option ${c==cat?'selected':''}>${c}</option>`).join('')}</select><select onchange="sort=this.value;grid()"><option value="">Featured</option><option value=a>Price: low to high</option><option value=b>Price: high to low</option><option value=r>Top rated</option></select></div><div class=grid id=g></div>`;grid()}
+function grid(){let l=db.products.filter(p=>U(p.vid).ok&&(!cat||p.cat==cat)&&(p.name+U(p.vid).store).toLowerCase().includes(q.toLowerCase()));
+ if(sort=='a')l.sort((x,y)=>ep(x)-ep(y));if(sort=='b')l.sort((x,y)=>ep(y)-ep(x));if(sort=='r')l.sort((x,y)=>avg(y)-avg(x));
+ $('#g').innerHTML=l.map(p=>{const s=U(p.vid),n=p.rev.length;return`<div class=card><div class=e>${p.emoji}</div><b>${esc(p.name)}</b><br><small>${esc(s.store)} · ${esc(s.area)}</small><br>★ ${n?avg(p).toFixed(1):'–'} (${n})<br><b>${fmt(ep(p))}</b> ${p.disc?`<s>${fmt(p.price)}</s> <span class=red>${p.disc}% off</span>`:''}<br>`+
+ (n?`<small>“${esc(p.rev[n-1].t)}”</small><br>`:'')+(p.stock?p.stock<=5?`<span class=red>Only ${p.stock} left</span><br>`:'':'<span class=red>Out of stock</span><br>')+`<button ${p.stock?'':'disabled'} onclick="add(${p.id})">Add to cart</button> <button class=o onclick="rate(${p.id})">Review</button></div>`}).join('')||'<p>No products found.</p>'}
+function add(id){const u=me();if(!u||u.role!='customer')return alert('Log in as a customer first');const p=P(id),c=db.cart.find(x=>x.id==id);if(c){if(c.q>=p.stock)return alert('Stock limit reached');c.q++}else db.cart.push({id,q:1});save();nav()}
+function rate(id){const u=me(),p=P(id);if(!u||u.role!='customer')return alert('Log in as a customer to review');if(p.rev.some(r=>r.u==u.name))return alert('You already reviewed this product');
+ const r=Math.round(+prompt('Rating from 1 to 5'));if(!(r>=1&&r<=5))return alert('Enter a number from 1 to 5');p.rev.push({u:u.name,r,t:prompt('Write a short review')||'Good'});save();grid()}
+function cart(){const l=db.cart.map(c=>({...c,p:P(c.id)})),t=l.reduce((a,x)=>a+ep(x.p)*x.q,0);
+ $('#m').innerHTML='<h2>Your cart</h2>'+(l.length?l.map(x=>`<div class=box>${esc(x.p.name)} — ${fmt(ep(x.p))} × <button class=o onclick="qty(${x.id},-1)">−</button> ${x.q} <button class=o onclick="qty(${x.id},1)">+</button></div>`).join('')+`<h3>Total ${fmt(t)}</h3><form onsubmit="order(event)"><input name=ph placeholder="Phone (10 digits)" required><input name=ad placeholder="Delivery address" required><select name=pay><option>Cash on delivery</option><option>UPI (demo)</option></select><button>Place order</button></form>`:'<p>Your cart is empty.</p>')}
+function qty(id,d){const c=db.cart.find(x=>x.id==id);c.q+=d;if(c.q>P(id).stock){c.q=P(id).stock;alert('Stock limit reached')}if(c.q<=0)db.cart=db.cart.filter(x=>x.id!=id);save();nav();cart()}
+function order(e){e.preventDefault();const f=e.target,u=me(),by={};if(!/^\d{10}$/.test(f.ph.value))return alert('Phone must be exactly 10 digits');if(f.ad.value.trim().length<8)return alert('Enter the full address');
+ if(db.cart.some(c=>P(c.id).stock<c.q))return alert('An item is out of stock. Update your cart.');
+ db.cart.forEach(c=>{const p=P(c.id);(by[p.vid]=by[p.vid]||[]).push({id:p.id,n:p.name,q:c.q,pr:ep(p)});p.stock-=c.q});
+ for(const vid in by)db.orders.push({id:db.n++,uid:u.id,uname:u.name,vid:+vid,items:by[vid],total:by[vid].reduce((a,i)=>a+i.pr*i.q,0),addr:f.ad.value,ph:f.ph.value,pay:f.pay.value,st:'Placed'});
+ db.cart=[];save();alert('Order placed! Track it in My orders.');go('ord')}
+function ord(){const u=me(),vd=u.role=='vendor',l=db.orders.filter(o=>vd?o.vid==u.id:o.uid==u.id).reverse();
+ $('#m').innerHTML='<h2>Orders</h2>'+(l.map(o=>`<div class=box><b>#${o.id}</b> ${o.items.map(i=>esc(i.n)+' ×'+i.q).join(', ')} — <b>${fmt(o.total)}</b> (${o.pay})<br><small>${vd?esc(o.uname)+', '+esc(o.ph)+', '+esc(o.addr):'Store: '+esc(U(o.vid).store)}</small><br>`+
+ (vd?`Status <select onchange="setSt(${o.id},this.value)">${FL.map(s=>`<option ${s==o.st?'selected':''}>${s}</option>`).join('')}</select>`:`Status: <b>${o.st}</b> `+(o.st=='Placed'?btn(`setSt(${o.id},'Cancelled')`,'Cancel'):''))+'</div>').join('')||'<p>No orders yet.</p>')}
+function setSt(id,s){const o=db.orders.find(x=>x.id==id);if(o.st=='Cancelled'){alert('Cancelled orders cannot change');return ord()}if(s=='Cancelled')o.items.forEach(i=>{const p=P(i.id);if(p)p.stock+=i.q});o.st=s;save();ord()}
+function store(){const u=me(),l=db.products.filter(p=>p.vid==u.id);$('#m').innerHTML=`<h2>${esc(u.store)}</h2>`+(u.ok?'':'<p class=red>Waiting for admin approval. Customers see your products after approval.</p>')+
+ `<form onsubmit="addP(event)"><b>Add product</b><input name=n placeholder="Name" required><select name=c>${C.map(c=>`<option>${c}</option>`).join('')}</select><input name=p type=number min=1 placeholder="Price ₹" required><input name=s type=number min=0 placeholder="Stock" required><input name=d type=number min=0 max=90 placeholder="Discount % (promotion)"><button>Add</button></form>
+ <h3>Your products</h3><table><tr><th>Name<th>Price<th>Offer<th>Stock<th></tr>${l.map(p=>`<tr><td>${esc(p.name)}<td>${fmt(p.price)}<td>${p.disc}%<td>${p.stock}${p.stock<=5?' <span class=red>low</span>':''}<td>${btn(`del(${p.id})`,'Delete')}</tr>`).join('')}</table>`}
+function addP(e){e.preventDefault();const f=e.target;db.products.push({id:db.n++,vid:me().id,name:f.n.value.trim(),cat:f.c.value,price:+f.p.value,stock:+f.s.value,disc:Math.min(90,+f.d.value||0),emoji:'📦',rev:[]});save();store()}
+function del(id){if(confirm('Delete this product?')){db.products=db.products.filter(p=>p.id!=id);db.cart=db.cart.filter(c=>c.id!=id);save();store()}}
+function admin(){const s=db.orders.filter(o=>o.st!='Cancelled').reduce((a,o)=>a+o.total,0);$('#m').innerHTML=`<h2>Admin dashboard</h2><p>Orders: ${db.orders.length} · Sales: ${fmt(s)} · Products: ${db.products.length} · Users: ${db.users.length}</p><h3>Vendors</h3><table>`+
+ db.users.filter(u=>u.role=='vendor').map(u=>`<tr><td>${esc(u.store)} (${esc(u.name)})<td>${u.ok?'Approved':'Pending'}<td>${btn(`appr(${u.id})`,u.ok?'Block':'Approve')}</tr>`).join('')+'</table>'}
+function appr(id){U(id).ok=U(id).ok?0:1;save();admin()}
+function login(){$('#m').innerHTML=`<h2>Login / Register</h2><form onsubmit="auth(event,'in')"><b>Login</b><input name=e type=email placeholder=Email required><input name=p type=password placeholder=Password required><button>Log in</button><small>Demo: user@mohallamart.com / user123 · ramesh@mohallamart.com / vendor123 · admin@mohallamart.com / admin123</small></form><br>
+ <form onsubmit="auth(event,'up')"><b>Register</b><input name=n placeholder="Full name" required><input name=e type=email placeholder=Email required><input name=p type=password minlength=6 placeholder="Password (min 6)" required><select name=r onchange="this.form.sn.style.display=this.form.sa.style.display=this.value=='vendor'?'':'none'"><option value=customer>Customer</option><option value=vendor>Vendor (small business)</option></select><input name=sn placeholder="Store name" style="display:none"><input name=sa placeholder="Area" style="display:none"><button>Create account</button></form>`}
+function auth(e,t){e.preventDefault();const f=e.target,em=f.e.value.trim().toLowerCase();
+ if(t=='in'){const u=db.users.find(x=>x.email==em&&x.pass==f.p.value);if(!u)return alert('Wrong email or password');db.me=u.id}
+ else{if(db.users.some(x=>x.email==em))return alert('This email is already registered');const u={id:db.n++,name:f.n.value.trim(),email:em,pass:f.p.value,role:f.r.value};
+  if(u.role=='vendor'){if(!f.sn.value.trim()||!f.sa.value.trim())return alert('Enter store name and area');Object.assign(u,{store:f.sn.value.trim(),area:f.sa.value.trim(),ok:0})}db.users.push(u);db.me=u.id}
+ save();go({customer:'shop',vendor:'store',admin:'admin'}[me().role])}
+draw();
+</script></body></html>
